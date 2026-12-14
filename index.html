@@ -247,7 +247,7 @@ const pipe=d=>`<path d="${d}" fill="none" stroke="#9aa0a5" stroke-width="22" str
 const fl=(d,id)=>`<path id="${id}" class="pf fx" opacity="0" d="${d}" fill="none" stroke="#3FA9FF" stroke-width="6"/>`;
 function drawPad(){
  const ps=S.pipes;
- let h=`<rect width="500" height="360" fill="#8a6a48"/>
+ let h=`<defs><filter id="glow" x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="500" height="360" fill="#8a6a48"/>
  <g fill="#9ea3a8" stroke="#7d8287">${[0,1,2].map(r=>[0,1,2,3,4,5,6].map(c=>`<rect x="${c*76-(r%2?38:0)}" y="${r*36}" width="76" height="36"/>`).join('')).join('')}</g>
  <rect x="0" y="106" width="500" height="6" fill="#6f7479"/>
  <rect x="18" y="112" width="464" height="150" rx="4" fill="#b9bcbf"/>
@@ -265,8 +265,22 @@ function drawPad(){
  h+=`<circle cx="106" cy="146" r="14" fill="#1f2023"/><circle cx="106" cy="178" r="14" fill="#1f2023"/>`;
  // pump: strainer pot faces you, motor points back toward the wall, wired to the timer
  h+=`<path d="M440 80 Q436 100 410 102" fill="none" stroke="#2a2b2e" stroke-width="5" stroke-linecap="round"/>
- <rect x="364" y="66" width="48" height="74" rx="22" fill="#e3d6bb" stroke="#8b7f66" stroke-width="2"/><rect x="377.5" y="79.5" width="21" height="43" rx="4" fill="#cdbb98" stroke="#8b7f66" stroke-width="1.5"/>
- <ellipse cx="388" cy="74" rx="18" ry="6" fill="#d4c4a3" opacity=".6"/><g id="fan" opacity="0"></g>
+ <rect x="356" y="58" width="64" height="84" rx="14" fill="#e3d6bb" stroke="#8b7f66" stroke-width="2"/>
+ <rect x="366" y="66" width="44" height="68" rx="3" fill="#d8c9aa" stroke="#8b7f66" stroke-width="1.2"/>
+ <path d="M368 68 L352 74 L352 128 L368 132 Z" fill="#ece2cb" stroke="#8b7f66" stroke-width="1.2"/><circle cx="355" cy="77" r="1.2" fill="#8b7f66"/><circle cx="355" cy="125" r="1.2" fill="#8b7f66"/>
+ <g transform="translate(368 69)">
+  <rect width="40" height="62" rx="3" fill="#2a2c2f" stroke="#111"/>
+  <rect x="4" y="4" width="32" height="15" rx="1" fill="#f7931e"/>
+  <text id="kpT1" x="6" y="9.5" font-size="4" font-weight="700" fill="#3a1d00">Pump off</text>
+  <text id="kpT2" x="6" y="16.5" font-size="6" font-weight="700" fill="#3a1d00">0 RPM</text>
+  ${[5,13,21,29].map((x,i)=>`<rect x="${x}" y="22" width="6" height="4" rx="1" fill="#8d9297"/><text x="${x+3}" y="25.2" text-anchor="middle" font-size="3" fill="#222">${i+1}</text>`).join('')}
+  <rect x="4" y="29" width="7" height="5" rx="1" fill="#8d9297"/><rect x="29" y="29" width="7" height="5" rx="1" fill="#8d9297"/>
+  <path d="M20 27 L27 34 L20 41 L13 34 Z" fill="#8d9297"/><circle cx="20" cy="34" r="2.4" fill="#b9bec3"/>
+  ${[7,16,24,33].map((x,i)=>`<circle id="kpL${i}" cx="${x}" cy="45.5" r="1.1" fill="#444"/>`).join('')}
+  ${[['kpQC',7],['kpTO',16],['kpSS',24],['kpRS',33]].map(([id,x])=>`<circle id="${id}" class="kpb" cx="${x}" cy="52" r="3.6" fill="#c9ccd0" stroke="#111" stroke-width=".6" style="cursor:pointer"/>`).join('')}
+  <text x="7" y="59.5" text-anchor="middle" font-size="2.6" fill="#ccc">Quick</text><text x="24" y="59.5" text-anchor="middle" font-size="2.6" fill="#7dd87d">Start</text>
+ </g>
+ <g id="fan" opacity="0"></g>
  
  <rect x="356" y="132" width="64" height="44" rx="8" fill="#e3d6bb" stroke="#8b7f66" stroke-width="2"/>
  <ellipse cx="346" cy="192" rx="12" ry="7" fill="#c9a77d" stroke="#8b7f66"/><ellipse cx="430" cy="192" rx="12" ry="7" fill="#c9a77d" stroke="#8b7f66"/>
@@ -460,6 +474,7 @@ function render(dt){
   const pr=Math.min(1,S.pop/3);$('puddle').setAttribute('rx',(190*pr).toFixed(0));$('puddle').setAttribute('ry',(22*pr).toFixed(0))}
  else{$('gauge').removeAttribute('transform');$('gauge').setAttribute('opacity',1);$('spray').setAttribute('opacity',0);$('puddle').setAttribute('rx',0);$('puddle').setAttribute('ry',0)}
  $('psi').textContent=S.popped?'Air relief blown off':`Filter ${psi} psi`;$('psi').style.color=psi>=40&&!S.popped?'var(--bad)':'';
+ ['kpL0','kpL2'].forEach(id=>{const e=$(id);e.setAttribute('fill',S.pump?'#3dff6e':'#444');e.setAttribute('filter',S.pump?'url(#glow)':'')});$('kpT1').textContent=S.lost?'Lost prime':S.pump?'Quick Clean':'Pump off';$('kpT2').textContent=S.pump?'3450 RPM':'0 RPM';
  const b=$('pumpBtn');b.textContent=S.lost?'Prime pump':S.pump?'Pump ON':'Quick clean';b.classList.toggle('on',S.pump);b.classList.toggle('prime',S.lost);b.setAttribute('aria-pressed',S.pump);
 }
 
@@ -478,6 +493,7 @@ document.addEventListener('click',e=>{
  else if(t.id==='copy'){navigator.clipboard.writeText(resultText()).then(()=>$('copied').textContent='Copied',()=>$('copied').textContent=resultText())}
 });
 document.addEventListener('keydown',e=>{const v=e.target.closest?.('.vlv');if(v&&(e.key==='Enter'||e.key===' '||e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();turn(v.dataset.v,e.key==='ArrowLeft'?45:e.key==='ArrowRight'?-45:-90)}});
+$('pad').addEventListener('click',e=>{const k=e.target.closest('.kpb');if(!k)return;if(k.id==='kpQC'&&!S.pump)$('pumpBtn').click();if(k.id==='kpSS'&&(S.pump||S.lost))$('pumpBtn').click()});
 let drag=null;
 const svgPt=e=>{const sv=$('pad'),pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(sv.getScreenCTM().inverse())};
 $('pad').addEventListener('pointerdown',e=>{const g=e.target.closest('.vlv');if(!g)return;e.preventDefault();drag={id:g.dataset.v,moved:false};$('pad').setPointerCapture(e.pointerId)});
