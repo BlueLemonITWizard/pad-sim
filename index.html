@@ -70,7 +70,7 @@ svg{display:block;width:100%;height:auto}
 <main>
 <section class="card" id="poolC"><h2>The pool <small id="spaInfo">Spa full</small></h2><svg id="pool" viewBox="0 0 400 250" role="img" aria-label="Top view of the pool and spa"></svg></section>
 
-<section class="card" id="padC" style="position:relative"><h2>Equipment pad <span class="pump"><small id="psi">Filter 0 psi</small><button class="pbtn" id="pumpBtn">Pump OFF</button></span></h2><svg id="pad" viewBox="0 0 500 360" role="img" aria-label="Equipment pad with unlabeled pipes and Jandy valves"></svg><div id="alert" role="alert" hidden></div></section>
+<section class="card" id="padC" style="position:relative"><h2>Equipment pad <span class="pump"><small id="psi">Filter 0 psi</small><button class="pbtn" id="pumpBtn">Quick clean</button></span></h2><svg id="pad" viewBox="0 0 500 360" role="img" aria-label="Equipment pad with unlabeled pipes and Jandy valves"></svg><div id="alert" role="alert" hidden></div></section>
 
 <style>
 .steps{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
@@ -251,7 +251,7 @@ function drawPad(){
  <g fill="#9ea3a8" stroke="#7d8287">${[0,1,2].map(r=>[0,1,2,3,4,5,6].map(c=>`<rect x="${c*76-(r%2?38:0)}" y="${r*36}" width="76" height="36"/>`).join('')).join('')}</g>
  <rect x="0" y="106" width="500" height="6" fill="#6f7479"/>
  <rect x="18" y="112" width="464" height="150" rx="4" fill="#b9bcbf"/>
- <rect x="424" y="22" width="44" height="58" rx="3" fill="#e7e3d6" stroke="#8b8a83"/><circle cx="446" cy="44" r="10" fill="#f5c518" stroke="#555"/><text x="446" y="72" text-anchor="middle" font-size="8" fill="#555">TIMER</text>
+ <rect x="424" y="22" width="44" height="58" rx="3" fill="#e7e3d6" stroke="#8b8a83"/>
  `;
  // filter
  h+=`<path d="M38 210 V92 Q38 40 106 36 Q174 40 174 92 V210 Z" fill="#e4d8bb" stroke="#8b8370" stroke-width="2"/>
@@ -265,9 +265,9 @@ function drawPad(){
  h+=`<circle cx="106" cy="146" r="14" fill="#1f2023"/><circle cx="106" cy="178" r="14" fill="#1f2023"/>`;
  // pump: strainer pot faces you, motor points back toward the wall, wired to the timer
  h+=`<path d="M440 80 Q436 100 410 102" fill="none" stroke="#2a2b2e" stroke-width="5" stroke-linecap="round"/>
- <rect x="364" y="66" width="48" height="74" rx="22" fill="#2c2e31" stroke="#111" stroke-width="2"/>
- <ellipse cx="388" cy="74" rx="18" ry="6" fill="#3d4044"/><g id="fan" opacity="0"></g>
- <text x="388" y="112" text-anchor="middle" font-size="10" font-weight="700" fill="#e9e9e9">PUMP</text>
+ <rect x="364" y="66" width="48" height="74" rx="22" fill="#e3d6bb" stroke="#8b7f66" stroke-width="2"/><rect x="381" y="70" width="14" height="62" rx="4" fill="#cdbb98" stroke="#8b7f66" stroke-width="1.5"/>
+ <ellipse cx="388" cy="74" rx="18" ry="6" fill="#d4c4a3" opacity=".6"/><g id="fan" opacity="0"></g>
+ 
  <rect x="356" y="132" width="64" height="44" rx="8" fill="#e3d6bb" stroke="#8b7f66" stroke-width="2"/>
  <ellipse cx="346" cy="192" rx="12" ry="7" fill="#c9a77d" stroke="#8b7f66"/><ellipse cx="430" cy="192" rx="12" ry="7" fill="#c9a77d" stroke="#8b7f66"/>
  <circle cx="388" cy="192" r="36" fill="#e3d6bb" stroke="#8b7f66" stroke-width="2"/>
@@ -460,7 +460,7 @@ function render(dt){
   const pr=Math.min(1,S.pop/3);$('puddle').setAttribute('rx',(190*pr).toFixed(0));$('puddle').setAttribute('ry',(22*pr).toFixed(0))}
  else{$('gauge').removeAttribute('transform');$('gauge').setAttribute('opacity',1);$('spray').setAttribute('opacity',0);$('puddle').setAttribute('rx',0);$('puddle').setAttribute('ry',0)}
  $('psi').textContent=S.popped?'Air relief blown off':`Filter ${psi} psi`;$('psi').style.color=psi>=40&&!S.popped?'var(--bad)':'';
- const b=$('pumpBtn');b.textContent=S.lost?'Prime pump':S.pump?'Pump ON':'Pump OFF';b.classList.toggle('on',S.pump);b.classList.toggle('prime',S.lost);b.setAttribute('aria-pressed',S.pump);
+ const b=$('pumpBtn');b.textContent=S.lost?'Prime pump':S.pump?'Pump ON':'Quick clean';b.classList.toggle('on',S.pump);b.classList.toggle('prime',S.lost);b.setAttribute('aria-pressed',S.pump);
 }
 
 /* ---------- events ---------- */
