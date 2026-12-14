@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3A3D42">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pad Sim">
+<title>Suction and returns simulator</title>
+<meta name="claude:search" content="An interactive pool equipment training simulator. The trainee turns unlabeled valves on the intake and return lines of an equipment pad, watches what happens in a top-down pool and spa, identifies each pipe, sets the suction split, and drains and fills the spa. Practice mode gives hints; Test mode gives a score.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f5,#16181b);--card:light-dark(#fff,#23262a);--ink:light-dark(#1e2024,#eef1f4);--mute:light-dark(#5d646c,#a7aeb6);--line:light-dark(#d8dee3,#363a40);--sky:#3FA9FF;--char:#3A3D42;--yel:#F5C518;--ok:light-dark(#137a3a,#5bd48a);--bad:light-dark(#b3261e,#ff8a80);--deck:light-dark(#e6d9bf,#5c5242)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--char);color:#fff}
+.hin{max-width:1240px;margin:0 auto;padding:14px 16px 16px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+h1{font:700 clamp(28px,5vw,40px)/1.05 "Barlow Condensed",sans-serif;margin:0}
+h1 span{color:var(--yel)}
+.sub{margin:2px 0 0;color:#c9ced4;font-size:15px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tg{display:flex;background:#2a2c30;border-radius:10px;padding:3px}
+.tg button{border:0;background:none;color:#dfe3e7;padding:9px 14px;border-radius:8px;min-height:44px;font-weight:600}
+.tg button[aria-pressed=true]{background:var(--sky);color:#0d1b2a}
+.rst{border:1px solid #6b7076;background:none;color:#fff;border-radius:10px;padding:9px 14px;min-height:44px;font-weight:600}
+</style>
+<header><div class="hin">
+ <div><h1>Suction <span>&amp;</span> returns simulator</h1><p class="sub">Blue Lemon Pools tech training. Find each unlabeled pipe, then run the pad.</p></div>
+ <div class="tabs">
+  <div class="tg" id="scTabs"><button data-sc="vac" aria-pressed="true">1. Vacuum pool</button><button data-sc="pop" aria-pressed="false">2. Pop-up pool</button></div>
+  <div class="tg" id="mdTabs"><button data-md="practice" aria-pressed="true">Practice</button><button data-md="test" aria-pressed="false">Test</button></div>
+  <button class="rst" id="reset">Reset</button>
+ </div>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"pool task" "pad valves"}
+.card{align-self:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.card h2{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 small{font:600 14px Barlow,sans-serif;color:var(--mute)}
+#poolC{grid-area:pool}#padC{grid-area:pad}#taskC{grid-area:task}#valC{grid-area:valves}
+svg{display:block;width:100%;height:auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"task" "pool" "pad" "valves"}}
+.flow{stroke-dasharray:6 8;animation:dash .6s linear infinite}
+.pf{stroke-dasharray:7 9;animation:dash .5s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-15}}
+.swirl{transform-box:fill-box;transform-origin:center;animation:spin 1.1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fx{transition:opacity .3s}
+.vlv{cursor:pointer}
+.pump{display:flex;align-items:center;gap:10px}
+.pbtn{border:0;border-radius:10px;padding:8px 16px;min-height:44px;font-weight:700;background:#c9ced4;color:#1e2024}
+.alert{position:absolute;left:12px;right:12px;bottom:12px;background:#b3261e;color:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 8px 30px #0006;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;animation:shake .45s}
+.alert b{font:700 30px/1.05 "Barlow Condensed",sans-serif;flex:1 1 100%}.alert span{flex:1 1 220px;font-size:15px}
+.alert button{border:0;border-radius:10px;min-height:44px;padding:8px 16px;font-weight:700;background:#fff;color:#b3261e}.alert button.pr{background:var(--yel);color:#1e2024}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.pbtn.on{background:#2fbf5f;color:#06210f}.pbtn.prime{background:var(--yel);color:#1e2024}
+</style>
+<main>
+<section class="card" id="poolC"><h2>The pool <small id="spaInfo">Spa full</small></h2><svg id="pool" viewBox="0 0 400 250" role="img" aria-label="Top view of the pool and spa"></svg></section>
+
+<section class="card" id="padC" style="position:relative"><h2>Equipment pad <span class="pump"><small id="psi">Filter 0 psi</small><button class="pbtn" id="pumpBtn">Pump OFF</button></span></h2><svg id="pad" viewBox="0 0 500 360" role="img" aria-label="Equipment pad with unlabeled pipes and Jandy valves"></svg><div id="alert" role="alert" hidden></div></section>
+
+<style>
+.steps{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.st{flex:1 1 0;min-width:64px;border:1px solid var(--line);background:none;border-radius:8px;padding:6px 4px;font-size:13px;font-weight:600;color:var(--mute);min-height:44px;line-height:1.15}
+.st.cur{border-color:var(--sky);color:var(--ink);box-shadow:inset 0 -3px 0 var(--sky)}
+.st.ok{color:var(--ok)}.st.x{color:var(--bad)}
+#tTitle{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:4px 0 6px}
+#tText{margin:0 0 8px}
+.hint{background:light-dark(#fff8d9,#3a3420);border-left:4px solid var(--yel);padding:8px 10px;border-radius:6px;font-size:15px;margin:8px 0}
+.act{border:0;background:var(--sky);color:#0d1b2a;font-weight:700;border-radius:10px;padding:10px 18px;min-height:44px;margin-top:4px}
+.msg{margin-top:10px;padding:8px 10px;border-radius:8px;font-size:15px;font-weight:600}
+.msg.good{background:light-dark(#e3f6ea,#17321f);color:var(--ok)}
+.msg.warn{background:light-dark(#fde7e5,#3a1c1a);color:var(--bad)}
+.res{font-size:15px}.res b.big{font:700 44px/1 "Barlow Condensed",sans-serif;display:block}
+.res ul{padding-left:20px;margin:6px 0}
+.res input{width:100%;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin:6px 0}
+</style>
+<section class="card" id="taskC" aria-live="polite">
+ <h2>Tasks <small id="modeTag">Practice</small></h2>
+ <div class="steps" id="steps"></div>
+ <div id="tBody"></div>
+</section>
+
+<style>
+.grp{font-weight:700;font-size:14px;color:var(--mute);margin:8px 0 4px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:8px 0;border-top:1px solid var(--line);align-items:center}
+.bdg{width:30px;height:30px;border-radius:50%;background:var(--yel);color:#1e2024;display:grid;place-items:center;font-weight:700}
+.rt{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between}
+.rt select{font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);min-height:40px}
+.nm{font-weight:700}
+.sp{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.bar{width:70px;height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sky)}
+.turn{display:flex;gap:4px}.turn button{border:1px solid var(--line);background:none;border-radius:8px;min-height:40px;min-width:52px;font-weight:600;font-size:14px}.vb{background:#fff;border:2px solid #222}
+.vlv{touch-action:none}
+.seg{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.seg button{border:1px solid var(--line);background:none;border-radius:8px;min-height:40px;font-weight:600;font-size:14px}
+.seg button.on{background:var(--char);color:#fff;border-color:var(--char)}
+</style>
+<section class="card" id="valC"><h2>Pipes and valves <small>Handles start up (all open). The short tab marks the shut port.</small></h2><div id="rows"></div></section>
+</main>
+
+<script>
+{
+const SC={
+ vac:{name:'Vacuum pool',intake:['spa','skimmer','vacuum'],ret:['spaRet','poolRet'],main:'vacuum'},
+ pop:{name:'Pop-up pool',intake:['spa','skimmer','drain'],ret:['gear','poolRet','spaRet'],main:'drain'}
+};
+const NM={spa:'Spa suction',skimmer:'Skimmer',vacuum:'Vacuum',drain:'Main drain',spaRet:'Spa returns',poolRet:'Pool returns',gear:'Gear valve (pop-ups)'};
+const POS=['Closed','¼','½','¾','Open'];
+const $=id=>document.getElementById(id);
+let S;
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function tasks(){
+ const c=SC[S.sc],m=NM[c.main];
+ const pop=S.sc==='pop';
+ return [
+  {k:'id',s:'Identify',t:'Identify each pipe',d:`Pipes 1 to ${S.pipes.length} come up out of the ground with no labels. Run the pump and turn the Jandy valves to work out what each pipe is, then pick its name under Pipes and valves.`,
+   h:`Every handle starts pointing up, so every line is open. The short tab opposite the long handle marks the port that's shut. Turn the pump on, then turn handles so only one suction pipe is pulling, and watch the pool: the skimmer pulls surface water in, ${pop?'the main drain swirls on the pool floor':'the vacuum starts moving'}, and spa suction swirls the spa drain and drops the spa level. Do the same on the return side: pool returns push water into the pool, spa returns push water into the spa and over the spillway${pop?', and the gear valve line makes the pop-ups pop up':''}. Keep at least one suction and one return open while the pump runs. Shut every suction and the pump loses prime. Shut every return and the pressure climbs until the air relief blows off.`,b:'Check labels'},
+  {k:'split',s:'Suction',t:`Set suction ¾ ${m.toLowerCase()}, ¼ skimmer`,d:`Set the intake so about three quarters of the suction comes from the ${m.toLowerCase()} and one quarter from the skimmer, with spa suction shut.`,
+   h:`Turn the short tab straight at the spa pipe to shut spa suction. Then choke the skimmer: turn the tab on the skimmer's valve toward the skimmer side, starting from straight up. One eighth turn (45°) leaves it pulling about a quarter. Watch the percentages next to each pipe.`,b:'Check setting'},
+  {k:'drain',s:'Drain spa',t:'Drain the spa',d:`Pump the spa water over into the pool. Stop at 15% or lower, before the spa runs dry.`,
+   h:`Turn tabs at the skimmer and ${m.toLowerCase()} so the pump pulls only from the spa. On the return side, turn a tab at the spa returns so the water goes to the pool${pop?' (pool returns, gear valve or both)':''}. When the spa is at 15% or lower, turn the pump off or shut spa suction. If it runs dry the pump sucks air and loses prime.`},
+  {k:'fill',s:'Fill spa',t:'Fill the spa',d:pop?`Fill the spa with the pop-ups until it is full and spilling over. On a pop-up pool the spa returns stay shut.`:`Pump pool water into the spa until it is full and spilling over.`,
+   h:pop?`Shut spa suction and pull from the pool (skimmer and main drain). On the return side, shut the spa returns and the pool returns so the gear valve gets 100%. Every time the gear valve cycles to its spa station, it fills the spa. Leaving the spa returns open makes the pop-ups weak or stops them. Done when the spa reaches 100% and spills over.`:`Shut spa suction and pull from the pool (skimmer and vacuum). On the return side, shut the pool returns so all the water goes to the spa returns. Done when the spa reaches 100% and spills over.`},
+  {k:'leave',s:'Leave it',t:'Set the pad and move on',d:pop?`Before you leave, the pad has to be set for normal running: pump on, spa suction shut, suction ¾ main drain and ¼ skimmer, spa returns and pool returns shut, gear valve getting 100% of the returns.`:`Before you leave, the pad has to be set for normal running: pump on, spa suction shut, suction ¾ vacuum and ¼ skimmer, spa returns shut, pool returns getting 100% of the returns.`,
+   h:pop?`Same suction setting as step 2. On the returns, only the gear valve line stays open. Spa returns left open make the pop-ups weak or stop them.`:`Same suction setting as step 2. On the returns, only the pool returns stay open.`,b:'Valves are set properly. Send report and move on to the next stop'}
+ ];
+}
+
+function reset(){
+ const c=SC[S?.sc||'vac'];
+ const keep=S?{sc:S.sc,mode:S.mode}:{sc:'vac',mode:'practice'};
+ S={...keep,lost:false,psi:0,block:0,popped:false,pop:0,pump:false,spa:100,task:0,status:[0,0,0,0,0],pts:[0,0,0,0,0],mist:[],t:0,vt:0,msg:null,fin:false,name:''};
+ const L=layout(),ci=[...shuffle(SC[S.sc].intake.filter(t=>t!=='spa')),'spa'], // pipe 3 (valve B, right side) is always spa suction
+  cr=shuffle(SC[S.sc].ret);
+ S.V=L.V;S.links=L.links;
+ S.pipes=[...L.inP.map((p,i)=>({...p,grp:'in',truth:ci[i]})),...L.retP.map((p,i)=>({...p,grp:'ret',truth:cr[i]}))].map((p,i)=>({...p,n:i+1,guess:''}));
+ {const sr=S.pipes.find(p=>p.truth==='spaRet'),[vid,port]=sr.path[sr.path.length-1],v=S.V[vid];v.th=(v.ports[port]+180)%360}
+ {const ss=S.pipes.find(p=>p.truth==='spa'),[vid,port]=ss.path[0],v=S.V[vid];v.th=(v.ports[port]+180)%360} // spa suction starts shut too
+ clearAlert();drawPool();drawPad();drawRows();drawTasks();
+}
+
+/* Jandy 3-way: the port opposite the handle (under the short OFF tab) is shut. Handle up = all open. */
+const angd=(a,b)=>{const d=Math.abs(((a-b)%360+360)%360);return d>180?360-d:d};
+const op1=(v,p)=>Math.pow(Math.min(1,angd(v.th+180,v.ports[p])/90),1.585); // a port half covered (45 deg) flows about 1/3, so it pulls 1/4 next to a fully open port
+const cond=p=>p.path.reduce((g,[id,port])=>{const v=S.V[id];return g*op1(v,port)*op1(v,v.c)},1);
+const total=g=>S.pipes.filter(p=>p.grp===g).reduce((a,p)=>a+cond(p),0);
+function share(grp,truth){const tot=total(grp),p=S.pipes.find(p=>p.grp===grp&&p.truth===truth);return p&&tot>.001?cond(p)/tot:0}
+const pshare=p=>{const t=total(p.grp);return t>.001?cond(p)/t:0};
+const live=(g,t)=>S.pump?share(g,t):0;
+
+/* ---------- pool view ---------- */
+function drawPool(){
+ const pop=S.sc==='pop';
+ let h=`<defs><linearGradient id="wat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#68c6ff"/><stop offset="1" stop-color="#2584d6"/></linearGradient></defs>
+ <rect width="400" height="250" fill="var(--deck)"/>
+ <rect x="20" y="22" width="280" height="200" rx="18" fill="url(#wat)" stroke="#d3dadf" stroke-width="6"/>
+ <rect x="108" y="2" width="34" height="17" rx="3" fill="#f4f6f7" stroke="#7d858c"/><text x="148" y="14" font-size="11" font-weight="700" fill="#3a3d42">Skimmer</text>
+ <line id="weir" x1="113" y1="22" x2="137" y2="22" stroke="#fff" stroke-width="3"/>
+ <g id="fx-skimmer" class="fx" opacity="0" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"><path class="flow" d="M95 75 L118 27"/><path class="flow" d="M125 80 L125 27"/><path class="flow" d="M155 75 L132 27"/></g>
+ <circle cx="348" cy="80" r="44" fill="#d9e1e4" stroke="#d3dadf" stroke-width="6"/>
+ <circle id="spaW" cx="348" cy="80" r="42" fill="url(#wat)"/>
+ <rect x="342" y="76" width="12" height="8" rx="2" fill="#eef2f4" stroke="#6d757c"/>
+ <circle id="fx-spa" class="fx swirl" opacity="0" cx="348" cy="80" r="11" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="9 6"/>
+ <rect x="296" y="68" width="12" height="24" fill="#eef2f4"/>
+ <g id="spill" class="fx" opacity="0" stroke="#fff" stroke-width="2.5"><path class="flow" d="M300 72 H280"/><path class="flow" d="M300 80 H276"/><path class="flow" d="M300 88 H280"/></g>
+ <text x="348" y="148" text-anchor="middle" font-size="12" font-weight="700" fill="#3a3d42">Spa</text>
+ <text id="spaTxt" x="348" y="161" text-anchor="middle" font-size="11" fill="#3a3d42">100% full</text>`;
+ const jets=[-70,-15,40,95].map(a=>{const r=a*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return `<circle cx="${348+42*c}" cy="${80+42*s}" r="3" fill="#fff" stroke="#555"/><text x="${348+52*c}" y="${80+52*s+3}" text-anchor="middle" font-size="9" font-weight="700" fill="#3a3d42">R</text><path class="flow" d="M${348+40*c} ${80+40*s} L${348+20*c} ${80+20*s}"/>`}).join('');
+ h+=`<g id="fx-spaRetG">${jets.replace(/<path/g,'<path stroke="#fff" stroke-width="2.5" class="flow fxj" opacity="0"')}</g>`;
+ const rets=[[24,60,62,72,'R',30,52],[296,190,258,178,'R',284,202],[160,218,165,182,'R',168,212]];
+ h+=rets.map(r=>`<circle cx="${r[0]}" cy="${r[1]}" r="4" fill="#fff" stroke="#555"/><text x="${r[5]}" y="${r[6]}" font-size="10" font-weight="700" fill="#fff">${r[4]}</text>`).join('');
+ h+=`<g id="fx-poolRet" class="fx" opacity="0" stroke="#fff" stroke-width="2.5" stroke-linecap="round">${rets.map(r=>`<path class="flow" d="M${r[0]} ${r[1]} L${r[2]} ${r[3]}"/>`).join('')}</g>`;
+ if(!pop){
+  h+=`<circle cx="22" cy="160" r="5" fill="#fff" stroke="#555"/><text x="30" y="150" font-size="9" fill="#fff">Vac port</text>
+  <text x="160" y="241" text-anchor="middle" font-size="11" font-weight="700" fill="#3a3d42">R = return</text>
+  <path id="hose" d="" fill="none" stroke="#2b2e33" stroke-width="2.5" stroke-dasharray="11 1.5"/>
+  <g id="cleaner"><rect x="-10" y="-8" width="20" height="16" rx="5" fill="#f4f4f4" stroke="#333"/><rect x="-12" y="-9" width="4" height="6" fill="#333"/><rect x="8" y="-9" width="4" height="6" fill="#333"/><rect x="-12" y="3" width="4" height="6" fill="#333"/><rect x="8" y="3" width="4" height="6" fill="#333"/></g>`;
+ }else{
+  h+=`<rect x="210" y="128" width="20" height="10" rx="2" fill="#eef2f4" stroke="#6d757c"/><text x="220" y="123" text-anchor="middle" font-size="9" fill="#fff">Main drain</text>
+  <circle id="fx-drain" class="fx swirl" opacity="0" cx="220" cy="133" r="17" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="10 7"/>`;
+  S.puA=PU.map(()=>45*Math.floor(Math.random()*8));S.lastZ=-1;
+  const head=(p,i)=>`<g transform="translate(${p.x} ${p.y})"><g id="ps${i}" opacity="0"><path d="M3 -2 L40 -15 Q44 0 40 15 L3 2 Z" fill="#ffffffb0" stroke="#fff" stroke-width="1.2"/><path d="M3 0 L36 -7 M3 0 L38 0 M3 0 L36 7" stroke="#e6f6ff" stroke-width="1.2" stroke-dasharray="4 4" class="flow"/></g><circle r="${p.k<1?3.5:4.5}" fill="#f4f6f7" stroke="#6d757c"/><text x="${p.k<1?4:6}" y="${p.k<1?-4:-6}" font-size="${p.k<1?7:9}" font-weight="700" fill="#fff">P</text><line id="pn${i}" x1="0" y1="0" x2="4" y2="0" stroke="#6d757c" stroke-width="2"/></g>`;
+  h+=`<defs><clipPath id="cpPool"><rect x="20" y="22" width="280" height="200" rx="18"/></clipPath><clipPath id="cpSpa"><circle cx="348" cy="80" r="42"/></clipPath></defs>`;
+  h+=`<g clip-path="url(#cpPool)">${PU.map((p,i)=>p.st<NST-1?head(p,i):'').join('')}</g><g clip-path="url(#cpSpa)">${PU.map((p,i)=>p.st===NST-1?head(p,i):'').join('')}</g>`;
+  h+=`<text x="160" y="241" text-anchor="middle" font-size="11" font-weight="700" fill="#3a3d42"><tspan>P = pop-up head</tspan><tspan dx="18">R = return</tspan></text>`;
+ }
+ $('pool').innerHTML=h;
+}
+// gear valve: 6 stations. Stations 0-4 are pool heads (3 to 5 each, spread around the pool); station 5 is the 5 spa heads
+const POOLXY=[[50,50],[100,50],[150,50],[200,50],[255,50],[50,92],[100,92],[150,92],[200,92],[255,92],[50,135],[100,135],[150,135],[190,150],[265,135],[50,185],[100,185],[150,185],[200,185],[255,185]];
+const POOLST=[0,1,2,3,4,1,2,3,4,0,2,3,4,0,1,3,4,0,1,3];
+const PU=[...POOLXY.map((p,i)=>({x:p[0],y:p[1],st:POOLST[i],k:1})),...[0,1,2,3,4].map(i=>{const a=(i*72+18)*Math.PI/180;return{x:+(348+24*Math.cos(a)).toFixed(1),y:+(80-24*Math.sin(a)).toFixed(1),st:5,k:.5}})];
+const NST=6;
+
+/* ---------- pad view (laid out like a real pad: filter left, pump right, Jandy manifolds in front) ---------- */
+function layout(){
+ const pop=S.sc==='pop';
+ const V={
+  A:{x:300,y:315,ports:{l:180,r:0,u:90},c:'u',th:90,tag:'A'},
+  B:{x:388,y:282,ports:{l:180,r:0,u:90},c:'u',th:90,tag:'B'},
+  C:{x:105,y:282,ports:{u:90,l:180,r:0},c:'u',th:90,tag:'C'}
+ };
+ const inP=[
+  {x:258,path:[['A','l'],['B','l']],d:'M258 352 V315 H300'},
+  {x:342,path:[['A','r'],['B','l']],d:'M342 352 V315 H300'},
+  {x:448,path:[['B','r']],d:'M448 352 V282 H388'}
+ ];
+ let retP,links=[
+  {d:'M300 315 V282 H388',f:()=>S.pipes.filter(p=>p.path[0][0]==='A').reduce((a,p)=>a+live(p.grp,p.truth),0)},
+  {d:'M388 282 V226',f:()=>S.pump&&total('in')>.05&&total('ret')>.05?1:0},
+  {d:'M390 146 H106',f:()=>S.pump&&total('in')>.05&&total('ret')>.05?1:0},
+  {d:'M106 172 V282',f:()=>S.pump&&total('in')>.05&&total('ret')>.05?1:0}
+ ];
+ if(!pop)retP=[
+  {x:48,path:[['C','l']],d:'M105 282 H48 V352'},
+  {x:162,path:[['C','r']],d:'M105 282 H162 V352'}
+ ];
+ else{
+  V.D={x:190,y:315,ports:{u:90,l:180,r:0},c:'u',th:90,tag:'D'};
+  retP=[
+   {x:48,path:[['C','l']],d:'M105 282 H48 V352'},
+   {x:148,path:[['C','r'],['D','l']],d:'M190 315 H148 V352'},
+   {x:232,path:[['C','r'],['D','r']],d:'M190 315 H232 V352'}
+  ];
+  links.push({d:'M105 282 H190 V315',f:()=>S.pipes.filter(p=>p.path[0][0]==='C'&&p.path.length>1).reduce((a,p)=>a+live(p.grp,p.truth),0)});
+ }
+ return {V,inP,retP,links};
+}
+const DROPS=Array.from({length:150},()=>({a:(-175+Math.random()*170)*Math.PI/180,v:140+Math.random()*230,life:.6+Math.random()*1,off:Math.random(),r:(2.5+Math.random()*3.5).toFixed(1)}));
+const pipe=d=>`<path d="${d}" fill="none" stroke="#9aa0a5" stroke-width="22" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#f4f2ea" stroke-width="17" stroke-linejoin="round"/>`;
+const fl=(d,id)=>`<path id="${id}" class="pf fx" opacity="0" d="${d}" fill="none" stroke="#3FA9FF" stroke-width="6"/>`;
+function drawPad(){
+ const ps=S.pipes;
+ let h=`<rect width="500" height="360" fill="#8a6a48"/>
+ <g fill="#9ea3a8" stroke="#7d8287">${[0,1,2].map(r=>[0,1,2,3,4,5,6].map(c=>`<rect x="${c*76-(r%2?38:0)}" y="${r*36}" width="76" height="36"/>`).join('')).join('')}</g>
+ <rect x="0" y="106" width="500" height="6" fill="#6f7479"/>
+ <rect x="18" y="112" width="464" height="150" rx="4" fill="#b9bcbf"/>
+ <rect x="424" y="22" width="44" height="58" rx="3" fill="#e7e3d6" stroke="#8b8a83"/><circle cx="446" cy="44" r="10" fill="#f5c518" stroke="#555"/><text x="446" y="72" text-anchor="middle" font-size="8" fill="#555">TIMER</text>
+ `;
+ // filter
+ h+=`<path d="M38 210 V92 Q38 40 106 36 Q174 40 174 92 V210 Z" fill="#e4d8bb" stroke="#8b8370" stroke-width="2"/>
+ <rect x="34" y="118" width="144" height="10" rx="3" fill="#4a4d52"/>
+ <rect x="80" y="200" width="52" height="14" rx="3" fill="#2f3135"/>
+ <text x="106" y="104" text-anchor="middle" font-size="12" font-weight="700" fill="#6b624f">FILTER</text>
+ <rect x="102" y="24" width="8" height="14" fill="#2f3135"/><g id="gauge"><rect x="102" y="18" width="8" height="8" fill="#2f3135"/><circle cx="106" cy="14" r="12" fill="#fff" stroke="#222" stroke-width="3"/><line id="needle" x1="106" y1="14" x2="106" y2="5" stroke="#c0392b" stroke-width="2.5" stroke-linecap="round"/></g><ellipse id="puddle" cx="106" cy="250" rx="0" ry="0" fill="#4aa3e8" opacity=".55"/><g id="spray" opacity="0"><path d="M100 24 Q106 -40 112 24 Z" fill="#8fd0ff" stroke="#fff" stroke-width="1.5"/>${DROPS.map((d,i)=>`<circle id="dr${i}" r="${d.r}" fill="${i%3?'#8fd0ff':'#3FA9FF'}" stroke="#fff" stroke-width=".6"/>`).join('')}</g>`;
+ h+=ps.map(p=>pipe(p.d)).join('')+S.links.map(l=>pipe(l.d)).join('');
+ h+=ps.map(p=>fl(p.d,'fp'+p.n)).join('')+S.links.map((l,i)=>fl(l.d,'fl'+i)).join('');
+ h+=ps.map(p=>`<ellipse cx="${p.x}" cy="352" rx="17" ry="6" fill="#5e4630"/>`).join('');
+ h+=`<circle cx="106" cy="146" r="14" fill="#1f2023"/><circle cx="106" cy="178" r="14" fill="#1f2023"/>`;
+ // pump: strainer pot faces you, motor points back toward the wall, wired to the timer
+ h+=`<path d="M440 80 Q436 100 410 102" fill="none" stroke="#2a2b2e" stroke-width="5" stroke-linecap="round"/>
+ <rect x="364" y="66" width="48" height="74" rx="22" fill="#2c2e31" stroke="#111" stroke-width="2"/>
+ <ellipse cx="388" cy="74" rx="18" ry="6" fill="#3d4044"/><g id="fan" opacity="0"></g>
+ <text x="388" y="112" text-anchor="middle" font-size="10" font-weight="700" fill="#e9e9e9">PUMP</text>
+ <rect x="356" y="132" width="64" height="44" rx="8" fill="#e3d6bb" stroke="#8b7f66" stroke-width="2"/>
+ <ellipse cx="346" cy="192" rx="12" ry="7" fill="#c9a77d" stroke="#8b7f66"/><ellipse cx="430" cy="192" rx="12" ry="7" fill="#c9a77d" stroke="#8b7f66"/>
+ <circle cx="388" cy="192" r="36" fill="#e3d6bb" stroke="#8b7f66" stroke-width="2"/>
+ <circle cx="388" cy="192" r="29" fill="#c9a77d" stroke="#8b7f66" stroke-width="2"/>
+ <circle cx="388" cy="192" r="22" fill="#41474e"/>
+ <circle id="pot" class="swirl fx" opacity="0" cx="388" cy="192" r="14" fill="none" stroke="#7fc4ff" stroke-width="3" stroke-dasharray="10 8"/>`;
+ // valves: Jandy-style 3-way. Gray body and sockets, round cap with 6 screws, long handle with a short OFF tab opposite it
+ Object.entries(S.V).forEach(([id,v])=>{
+  const P=(r,a)=>[(r*Math.cos(a*Math.PI/180)).toFixed(1),(-r*Math.sin(a*Math.PI/180)).toFixed(1)];
+  h+=`<g class="vlv" data-v="${id}" transform="translate(${v.x} ${v.y})" tabindex="0" role="button" aria-label="Valve ${v.tag}, drag or tap to turn">
+  ${Object.values(v.ports).map(a=>{const[x1,y1]=P(14,a),[x2,y2]=P(27,a),[x3,y3]=P(25,a),[x4,y4]=P(30,a);return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#4b4e53" stroke-width="22"/><line x1="${x3}" y1="${y3}" x2="${x4}" y2="${y4}" stroke="#5c6066" stroke-width="25"/><line x1="${x3}" y1="${y3}" x2="${x2}" y2="${y2}" stroke="#3a3c40" stroke-width="25" opacity=".5"/>`}).join('')}
+  <circle r="21" fill="#45484d" stroke="#2c2e31" stroke-width="2"/>
+  <circle r="15" fill="#35373b" stroke="#55585d" stroke-width="1.5"/>
+  ${[30,90,150,210,270,330].map(a=>{const[x,y]=P(18,a);return `<circle cx="${x}" cy="${y}" r="2.6" fill="#d6d8db" stroke="#7b7f84" stroke-width=".8"/>`}).join('')}
+  <g id="hd${id}"><path d="M-4 -6 L-14 -7 Q-17 0 -14 7 L-4 6 Z" fill="#1b1c1e" stroke="#6d7176" stroke-width="1"/><path d="M0 -6 L34 -5 Q40 0 34 5 L0 6 Z" fill="#141516" stroke="#6d7176" stroke-width="1.2"/></g>
+  <circle r="6.5" fill="#26282b" stroke="#6d7176"/>
+  <circle cx="-26" cy="-26" r="9" fill="#fff" stroke="#222"/><text x="-26" y="-22" text-anchor="middle" font-size="11" font-weight="700" fill="#222">${v.tag}</text></g>`;
+ });
+ h+=ps.map(p=>`<circle cx="${p.x}" cy="334" r="10" fill="#F5C518" stroke="#1e2024"/><text x="${p.x}" y="338" text-anchor="middle" font-size="12" font-weight="700" fill="#1e2024">${p.n}</text>`).join('');
+ h+=`<text x="345" y="242" text-anchor="end" font-size="11" font-weight="700" fill="#3a3d42">SUCTION SIDE</text><text x="20" y="250" font-size="11" font-weight="700" fill="#3a3d42">RETURN SIDE</text>`;
+ $('pad').innerHTML=h;$('pad').appendChild($('spray'));
+}
+
+/* ---------- pipe and valve rows ---------- */
+function drawRows(){
+ const done=S.status[0]!==0;
+ const row=p=>{
+  const opts=SC[S.sc][p.grp==='in'?'intake':'ret'];
+  const name=done?`<span class="nm">${NM[p.truth]}</span>`:`<select data-g="${p.n}" aria-label="What is pipe ${p.n}?"><option value="">What is it?</option>${opts.map(o=>`<option value="${o}"${p.guess===o?' selected':''}>${NM[o]}</option>`).join('')}</select>`;
+  return `<div class="row"><span class="bdg">${p.n}</span><div class="rt">${name}<span class="sp" id="sp${p.n}"></span></div></div>`;
+ };
+ const vrow=id=>{const v=S.V[id];return `<div class="row"><span class="bdg vb">${v.tag}</span><div class="rt"><span class="nm">Valve ${v.tag}</span><span class="turn">${[['↺ ¼',90],['↺ ⅛',45],['↻ ⅛',-45],['↻ ¼',-90]].map(([l,d])=>`<button data-rot="${id}" data-d="${d}">${l}</button>`).join('')}</span></div></div>`};
+ const vi=Object.keys(S.V).filter(k=>'AB'.includes(k)),vr=Object.keys(S.V).filter(k=>!'AB'.includes(k));
+ $('rows').innerHTML=`<div class="grp">Suction pipes</div>${S.pipes.filter(p=>p.grp==='in').map(row).join('')}<div class="grp">Return pipes</div>${S.pipes.filter(p=>p.grp==='ret').map(row).join('')}<div class="grp">Turn a valve: ¼ turn, or ⅛ turn to choke a line (tap a handle on the pad for a ¼ turn, or drag it)</div>${[...vi,...vr].map(vrow).join('')}`;
+}
+function turn(id,d){const v=S.V[id];v.th=((v.th+d)%360+360)%360}
+
+/* ---------- tasks ---------- */
+function drawTasks(){
+ const T=tasks(),test=S.mode==='test';
+ $('modeTag').textContent=test?'Test, scored':'Practice, with hints';
+ $('steps').innerHTML=T.map((t,i)=>`<button class="st ${i===S.task&&!S.fin?'cur':''} ${S.status[i]===1?'ok':S.status[i]===2?'x':''}" data-t="${i}" ${test?'disabled':''}>${S.status[i]===1?'✓ ':S.status[i]===2?'✗ ':''}${i+1}. ${t.s}</button>`).join('');
+ if(S.fin){$('tBody').innerHTML=results();return}
+ const t=T[S.task];
+ let h=`<div id="tTitle">${S.task+1}. ${t.t}</div><p id="tText">${t.d}</p>`;
+ if(!test)h+=`<div class="hint"><b>Hint.</b> ${t.h}</div>`;
+ if(t.b)h+=`<button class="act" id="act">${t.b}</button>`;
+ else h+=`<p class="sp">This step finishes on its own when the spa ${t.k==='drain'?'is at 15% or lower and you have stopped pulling from it':'is full'}.</p>`;
+ if(S.msg)h+=`<div class="msg ${S.msg[0]}">${S.msg[1]}</div>`;
+ $('tBody').innerHTML=h;
+}
+function say(kind,text){S.msg=[kind,text];drawTasks()}
+function next(){
+ S.msg=null;
+ const n=S.status.findIndex(s=>s===0);
+ if(n<0){S.fin=true;S.msg=null;drawTasks();return}
+ S.task=n;drawTasks();
+}
+function complete(i,pts,note){
+ S.status[i]=pts<0?2:1;S.pts[i]=Math.max(pts,0);
+ const was=S.task;next();
+ if(note)say(pts<0?'warn':'good',note);
+}
+function showAlert(title,detail,prime){S.alert=1;const a=$('alert');a.className='alert';a.hidden=false;a.innerHTML=`<b>${title}</b><span>${detail}</span>${prime?'<button class="pr" id="primeA">Prime pump</button>':''}<button id="startOver">Start over</button>`}
+function clearAlert(){S.alert=0;const a=$('alert');a.hidden=true;a.className='';a.innerHTML=''}
+function mistake(text){
+ S.mist.push({task:S.task,text});S.pump=false;
+ say('warn',`Safety mistake: ${text} The pump was shut off.`);
+}
+
+function act(){
+ const t=tasks()[S.task],test=S.mode==='test';
+ if(t.k==='id'){
+  const ps=S.pipes;
+  if(ps.some(p=>!p.guess))return say('warn','Pick a name for every pipe first.');
+  const wrong=ps.filter(p=>p.guess!==p.truth);
+  if(test){
+   S.pts[0]=ps.length-wrong.length;S.status[0]=wrong.length?2:1;drawRows();
+   const note=wrong.length?`${ps.length-wrong.length} of ${ps.length} right. The correct names are now shown on the Valves list.`:`All ${ps.length} pipes right.`;
+   next();say(wrong.length?'warn':'good',note);
+  }else{
+   if(wrong.length)return say('warn',`Not yet. Check pipe${wrong.length>1?'s':''} ${wrong.map(p=>p.n).join(', ')} again.`);
+   S.status[0]=1;S.pts[0]=ps.length;drawRows();next();say('good','All pipes identified. Names now show on the Valves list.');
+  }
+ }
+ if(t.k==='split'){
+  const m=SC[S.sc].main,v=share('in',m),k=share('in','skimmer'),s=share('in','spa');
+  const ok=s===0&&v>=.7&&v<=.8&&k>=.2&&k<=.3;
+  const pct=x=>Math.round(x*100)+'%';
+  if(ok)return complete(1,test?2:2,`Right. ${NM[m]} ${pct(v)}, skimmer ${pct(k)}.`);
+  if(test)return complete(1,-1,`Not right. You had ${NM[m].toLowerCase()} ${pct(v)}, skimmer ${pct(k)}, spa ${pct(s)}. The goal was 75 / 25 with spa closed.`);
+  let why=[];if(s>0)why.push('spa suction is still open');if(v<.7)why.push(`${NM[m].toLowerCase()} is only pulling ${pct(v)}`);if(v>.8)why.push(`${NM[m].toLowerCase()} is pulling ${pct(v)}, too much`);if(k<.2&&s===0)why.push(`skimmer is only pulling ${pct(k)}`);
+  say('warn',`Not yet: ${why.join(', ')}.`);
+ }
+ if(t.k==='leave'){
+  const pop=S.sc==='pop',m=SC[S.sc].main,v=share('in',m),k=share('in','skimmer'),sp=share('in','spa'),keep=pop?'gear':'poolRet',r=share('ret',keep);
+  const why=[];
+  if(S.lost)why.push('the pump has lost prime');else if(!S.pump)why.push('the pump is off');
+  if(sp>0)why.push('spa suction is open');
+  if(!(v>=.7&&v<=.8&&k>=.2&&k<=.3))why.push(`suction is ${Math.round(v*100)}% ${NM[m].toLowerCase()} and ${Math.round(k*100)}% skimmer, not ¾ / ¼`);
+  if(share('ret','spaRet')>0)why.push(pop?'spa returns are open, so the pop-ups are weak':'spa returns are open');
+  if(r<.99)why.push(pop?`the gear valve is only getting ${Math.round(r*100)}% of the returns`:`pool returns are only getting ${Math.round(r*100)}% of the returns`);
+  if(!why.length)return complete(4,2,'');
+  if(test)return complete(4,-1,'');
+  say('warn',`Not ready to leave: ${why.join(', ')}.`);
+ }
+}
+
+function results(){
+ const T=tasks(),max=S.pipes.length+2*(T.length-1),got=S.pts.reduce((a,b)=>a+b,0),pc=Math.round(got/max*100),pass=pc>=80&&!S.mist.length;
+ const test=S.mode==='test';
+ return `<div class="res"><p class="msg good">Report sent. Valves set: ${S.status[4]===1?'yes':'no'}. Ready for the next stop.</p><b class="big" style="color:${pass?'var(--ok)':'var(--bad)'}">${pc}% ${test?(pass?'Pass':'Not yet'):'practice run'}</b>
+ <p>${SC[S.sc].name}. ${got} of ${max} points. Pass needs 80% and no safety mistakes.</p>
+ <ul>${T.map((t,i)=>`<li>${t.s}: ${S.pts[i]} / ${i?2:S.pipes.length}</li>`).join('')}</ul>
+ ${S.mist.length?`<p><b>Safety mistakes (${S.mist.length}):</b></p><ul>${S.mist.map(m=>`<li>${m.text}</li>`).join('')}</ul>`:'<p>No safety mistakes.</p>'}
+ <label for="tech">Tech name for sign-off</label><input id="tech" value="${S.name.replace(/"/g,'&quot;')}" placeholder="Name">
+ <button class="act" id="copy">Copy result</button> <button class="act" id="nextStop">Next stop</button> <span id="copied" class="sp"></span></div>`;
+}
+function resultText(){
+ const max=S.pipes.length+2*(tasks().length-1),got=S.pts.reduce((a,b)=>a+b,0),pc=Math.round(got/max*100),pass=pc>=80&&!S.mist.length;
+ const d=new Date();
+ return `Suction & returns simulator, ${SC[S.sc].name}: ${S.name||'(no name)'} scored ${pc}% (${got}/${max}), ${pass?'PASS':'NOT YET'}. Safety mistakes: ${S.mist.length}. ${d.toLocaleDateString()}`;
+}
+
+/* ---------- loop ---------- */
+// gear valve: 4 pool zones plus a spa station; while it sits on the spa station, the pop-up line fills the spa
+const onSpaStation=()=>S.sc==='pop'&&Math.floor(S.t/1.4)%NST===NST-1;
+const spaIn=()=>share('ret','spaRet')+(onSpaStation()?share('ret','gear')*3.5:0);
+let last=performance.now();
+function frame(now){
+ const dt=Math.min(.1,(now-last)/1000);last=now;S.t+=dt;
+ const inT=total('in'),rT=total('ret');
+ if(S.pump&&inT<.05){S.lost=true;mistake('every suction line was shut with the pump running. The pump lost prime.');showAlert('The pump lost prime!','Every suction line was shut while the pump was running. Open a suction line and prime the pump, or start over.',true)}
+ // pressure: climbs fast when the returns are blocked; the air relief blows off after 3 seconds
+ const target=S.pump?12+20*Math.max(0,1-rT):0;
+ if(S.pump&&rT<.05&&!S.popped){S.block+=dt;S.psi=Math.min(80,S.psi+dt*22)}
+ else{S.block=0;S.psi+=(target-S.psi)*Math.min(1,dt*4)}
+ if(S.block>=3&&!S.popped){S.popped=true;S.pop=0;mistake('every return line was shut with the pump running. The air relief blew off the filter.');showAlert('The air relief blew off!','Every return line was shut while the pump was running. Pressure climbed until the air relief blew off the top of the filter.',false)}
+ if(S.popped)S.pop+=dt;
+ if(S.pump){
+  S.spa=Math.min(100,S.spa+(spaIn()-share('in','spa'))*9*dt);
+  if(S.spa<=0){S.spa=0;if(share('in','spa')>0)(S.lost=true,mistake('the spa ran dry while the pump was still pulling from it. The pump lost prime.'),showAlert('The pump lost prime!','The spa ran dry and the pump sucked air. Open a suction line from the pool and prime the pump, or start over.',true))}
+ }
+ const k=tasks()[S.task]?.k;
+ if(!S.fin&&k==='drain'&&S.spa<=15&&(!S.pump||share('in','spa')===0)){const m=S.mist.some(x=>x.task===2);complete(2,m?-1:2,m?'Spa drained, but with a safety mistake.':'Spa drained and stopped in time.')}
+ if(k==='fill'&&S.spa<95)S.low=true;
+ if(!S.fin&&k==='fill'&&S.low&&S.spa>=99.9&&S.pump){const m=S.mist.some(x=>x.task===3);complete(3,m?-1:2,m?'Spa full, but with a safety mistake.':'Spa full and spilling over.')}
+ render(dt);requestAnimationFrame(frame);
+}
+function op(id,v){const e=$(id);if(e)e.setAttribute('opacity',v>0?(.35+.65*v).toFixed(2):0)}
+function render(dt){
+ const pop=S.sc==='pop';
+ // pool effects
+ const sk=live('in','skimmer');op('fx-skimmer',sk);
+ $('weir').setAttribute('transform',sk?`translate(0 ${(2+2*Math.sin(S.t*9)).toFixed(1)})`:'');
+ op('fx-spa',live('in','spa'));op('fx-poolRet',live('ret','poolRet'));
+ const sr=live('ret','spaRet');document.querySelectorAll('.fxj').forEach(e=>e.setAttribute('opacity',sr?(.35+.65*sr).toFixed(2):0));
+ op('spill',S.pump&&S.spa>=99.9&&spaIn()>live('in','spa')?1:0);
+ $('spaW').setAttribute('r',(42*Math.sqrt(Math.max(S.spa,0)/100)).toFixed(1));
+ const sp=Math.round(S.spa);$('spaTxt').textContent=sp+'% full';$('spaInfo').textContent=`Spa ${sp}% full`;
+ if(!pop){
+  const v=live('in','vacuum');S.vt+=v*dt*1.4;
+  const x=165+115*Math.sin(S.vt*.7),y=125+70*Math.sin(S.vt*1.13+1),a=Math.atan2(70*1.13*Math.cos(S.vt*1.13+1),115*.7*Math.cos(S.vt*.7))*180/Math.PI;
+  $('cleaner').setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)})`);
+  $('hose').setAttribute('d',`M22 160 Q${((22+x)/2).toFixed(0)} ${(y+40).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)}`);
+ }else{
+  op('fx-drain',live('in','drain'));
+  const g=live('ret','gear'),z=Math.floor(S.t/1.4)%NST;
+  // each time a head's station comes back around, it turns 1/8 before it sprays
+  if(z!==S.lastZ){if(g)PU.forEach((p,i)=>{if(p.st===z)S.puA[i]=(S.puA[i]+45)%360});S.lastZ=z}
+  PU.forEach((p,i)=>{const on=g&&p.st===z,e=$('ps'+i);const sc=on?p.k*(.55+.45*g)*(.92+.08*Math.sin(S.t*30+i)):0;
+   e.setAttribute('opacity',on?(.5+.5*g).toFixed(2):0);e.setAttribute('transform',`rotate(${S.puA[i]}) scale(${sc.toFixed(2)})`);
+   $('pn'+i).setAttribute('transform',`rotate(${S.puA[i]})`)});
+ }
+ // pad
+ Object.entries(S.V).forEach(([id,v])=>$('hd'+id).setAttribute('transform',`rotate(${-v.th})`));
+ S.pipes.forEach(p=>{
+  op('fp'+p.n,live(p.grp,p.truth));
+  const e=$('sp'+p.n),sh=S.pump?pshare(p):0;
+  if(e)e.innerHTML=S.mode==='practice'&&S.pump?`${Math.round(sh*100)}% <span class="bar"><i style="width:${sh*100}%"></i></span>`:'';
+ });
+ S.links.forEach((l,i)=>op('fl'+i,Math.min(1,l.f())));
+ op('pot',S.pump?1:0);
+ if(S.pump)$('fan').setAttribute('transform',`rotate(${(S.t*720)%360})`);
+ const psi=Math.round(S.psi);
+ $('needle').setAttribute('transform',`rotate(${-130+Math.min(psi,80)/80*260} 106 14)`);
+ if(S.popped){const k=Math.min(1,S.pop/1.2);$('gauge').setAttribute('transform',`translate(${(60*k).toFixed(1)} ${(-120*k+90*k*k).toFixed(1)}) rotate(${(540*k).toFixed(0)} 106 14)`);$('gauge').setAttribute('opacity',(1-k).toFixed(2));
+  const on=true,fade=1;$('spray').setAttribute('opacity',on?fade:0);
+  if(on)DROPS.forEach((d,i)=>{const t=((S.pop+d.off*d.life)%d.life);const x=106+Math.cos(d.a)*d.v*t,y=22-Math.sin(-d.a)*d.v*t+260*t*t;$('dr'+i).setAttribute('cx',x.toFixed(1));$('dr'+i).setAttribute('cy',Math.min(y,258).toFixed(1))});
+  const pr=Math.min(1,S.pop/3);$('puddle').setAttribute('rx',(190*pr).toFixed(0));$('puddle').setAttribute('ry',(22*pr).toFixed(0))}
+ else{$('gauge').removeAttribute('transform');$('gauge').setAttribute('opacity',1);$('spray').setAttribute('opacity',0);$('puddle').setAttribute('rx',0);$('puddle').setAttribute('ry',0)}
+ $('psi').textContent=S.popped?'Air relief blown off':`Filter ${psi} psi`;$('psi').style.color=psi>=40&&!S.popped?'var(--bad)':'';
+ const b=$('pumpBtn');b.textContent=S.lost?'Prime pump':S.pump?'Pump ON':'Pump OFF';b.classList.toggle('on',S.pump);b.classList.toggle('prime',S.lost);b.setAttribute('aria-pressed',S.pump);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.sc){S.sc=t.dataset.sc;document.querySelectorAll('#scTabs button').forEach(b=>b.setAttribute('aria-pressed',b===t));reset()}
+ else if(t.dataset.md){S.mode=t.dataset.md;document.querySelectorAll('#mdTabs button').forEach(b=>b.setAttribute('aria-pressed',b===t));reset()}
+ else if(t.id==='reset')reset();
+ else if(t.id==='startOver'||t.id==='nextStop')reset();
+ else if((t.id==='pumpBtn'||t.id==='primeA')&&S.lost){if(total('in')<.05)say('warn','Open at least one suction line before priming the pump.');else{S.lost=false;clearAlert();say('good','Pump primed. Turn it back on.')}}
+ else if(t.id==='pumpBtn'){S.pump=!S.pump;if(S.pump&&S.msg&&S.msg[1].startsWith('Safety'))S.msg=null,drawTasks()}
+ else if(t.dataset.rot)turn(t.dataset.rot,+t.dataset.d);
+ else if(t.id==='act')act();
+ else if(t.dataset.t!==undefined&&S.mode==='practice'){S.task=+t.dataset.t;S.msg=null;drawTasks()}
+ else if(t.id==='copy'){navigator.clipboard.writeText(resultText()).then(()=>$('copied').textContent='Copied',()=>$('copied').textContent=resultText())}
+});
+document.addEventListener('keydown',e=>{const v=e.target.closest?.('.vlv');if(v&&(e.key==='Enter'||e.key===' '||e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();turn(v.dataset.v,e.key==='ArrowLeft'?45:e.key==='ArrowRight'?-45:-90)}});
+let drag=null;
+const svgPt=e=>{const sv=$('pad'),pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(sv.getScreenCTM().inverse())};
+$('pad').addEventListener('pointerdown',e=>{const g=e.target.closest('.vlv');if(!g)return;e.preventDefault();drag={id:g.dataset.v,moved:false};$('pad').setPointerCapture(e.pointerId)});
+$('pad').addEventListener('pointermove',e=>{if(!drag)return;const v=S.V[drag.id],p=svgPt(e),dx=p.x-v.x,dy=v.y-p.y;if(Math.hypot(dx,dy)<14)return;const a=Math.round(Math.atan2(dy,dx)*180/Math.PI/45)*45;const th=(a+360)%360;if(th!==v.th){v.th=th;drag.moved=true}});
+$('pad').addEventListener('pointerup',e=>{if(drag&&!drag.moved)turn(drag.id,-90);drag=null});
+$('pad').addEventListener('pointercancel',()=>drag=null);
+document.addEventListener('change',e=>{if(e.target.dataset.g)S.pipes[e.target.dataset.g-1].guess=e.target.value});
+document.addEventListener('input',e=>{if(e.target.id==='tech')S.name=e.target.value});
+
+reset();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
