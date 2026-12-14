@@ -109,7 +109,7 @@ svg{display:block;width:100%;height:auto}
 .seg button{border:1px solid var(--line);background:none;border-radius:8px;min-height:40px;font-weight:600;font-size:14px}
 .seg button.on{background:var(--char);color:#fff;border-color:var(--char)}
 </style>
-<section class="card" id="valC"><h2>Pipes and valves <small>Handles start up (all open). The short tab marks the shut port.</small></h2><div id="rows"></div></section>
+<section class="card" id="valC"><h2>Pipes and valves <small>Handle up = open. The short tab marks the shut port. Spa lines start shut.</small></h2><div id="rows"></div></section>
 </main>
 
 <script>
@@ -130,7 +130,7 @@ function tasks(){
  const pop=S.sc==='pop';
  return [
   {k:'id',s:'Identify',t:'Identify each pipe',d:`Pipes 1 to ${S.pipes.length} come up out of the ground with no labels. Run the pump and turn the Jandy valves to work out what each pipe is, then pick its name under Pipes and valves.`,
-   h:`Every handle starts pointing up, so every line is open. The short tab opposite the long handle marks the port that's shut. Turn the pump on, then turn handles so only one suction pipe is pulling, and watch the pool: the skimmer pulls surface water in, ${pop?'the main drain swirls on the pool floor':'the vacuum starts moving'}, and spa suction swirls the spa drain and drops the spa level. Do the same on the return side: pool returns push water into the pool, spa returns push water into the spa and over the spillway${pop?', and the gear valve line makes the pop-ups pop up':''}. Keep at least one suction and one return open while the pump runs. Shut every suction and the pump loses prime. Shut every return and the pressure climbs until the air relief blows off.`,b:'Check labels'},
+   h:`Handles pointing up are open. Spa suction and spa returns start shut. The short tab opposite the long handle marks the port that's shut. Turn the pump on, then turn handles so only one suction pipe is pulling, and watch the pool: the skimmer pulls surface water in, ${pop?'the main drain swirls on the pool floor':'the vacuum starts moving'}, and spa suction swirls the spa drain and drops the spa level. Do the same on the return side: pool returns push water into the pool, spa returns push water into the spa and over the spillway${pop?', and the gear valve line makes the pop-ups pop up':''}. Keep at least one suction and one return open while the pump runs. Shut every suction and the pump loses prime. Shut every return and the pressure climbs until the air relief blows off.`,b:'Check labels'},
   {k:'split',s:'Suction',t:`Set suction ¾ ${m.toLowerCase()}, ¼ skimmer`,d:`Set the intake so about three quarters of the suction comes from the ${m.toLowerCase()} and one quarter from the skimmer, with spa suction shut.`,
    h:`Turn the short tab straight at the spa pipe to shut spa suction. Then choke the skimmer: turn the tab on the skimmer's valve toward the skimmer side, starting from straight up. One eighth turn (45°) leaves it pulling about a quarter. Watch the percentages next to each pipe.`,b:'Check setting'},
   {k:'drain',s:'Drain spa',t:'Drain the spa',d:`Pump the spa water over into the pool. Stop at 15% or lower, before the spa runs dry.`,
