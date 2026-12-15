@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#3A3D42">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Pad Sim">
-<title>Suction and returns simulator</title>
+<meta name="apple-mobile-web-app-title" content="Flow Simulator">
+<title>Flow Simulator</title>
 <meta name="claude:search" content="An interactive pool equipment training simulator. The trainee turns unlabeled valves on the intake and return lines of an equipment pad, watches what happens in a top-down pool and spa, identifies each pipe, sets the suction split, and drains and fills the spa. Practice mode gives hints; Test mode gives a score.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
@@ -36,7 +36,7 @@ h1 span{color:var(--yel)}
 .rst{border:1px solid #6b7076;background:none;color:#fff;border-radius:10px;padding:9px 14px;min-height:44px;font-weight:600}
 </style>
 <header><div class="hin">
- <div><h1>Suction <span>&amp;</span> returns simulator</h1><p class="sub">Blue Lemon Pools tech training. Find each unlabeled pipe, then run the pad.</p></div>
+ <div><h1>Flow Simulator</h1><p class="sub">Blue Lemon Pools tech training. Find each unlabeled pipe, then run the pad.</p></div>
  <div class="tabs">
   <div class="tg" id="scTabs"><button data-sc="vac" aria-pressed="true">1. Vacuum pool</button><button data-sc="pop" aria-pressed="false">2. Pop-up pool</button></div>
   <div class="tg" id="mdTabs"><button data-md="practice" aria-pressed="true">Practice</button><button data-md="test" aria-pressed="false">Test</button></div>
@@ -402,7 +402,7 @@ function results(){
 function resultText(){
  const max=S.pipes.length+2*(tasks().length-1),got=S.pts.reduce((a,b)=>a+b,0),pc=Math.round(got/max*100),pass=pc>=80&&!S.mist.length;
  const d=new Date();
- return `Suction & returns simulator, ${SC[S.sc].name}: ${S.name||'(no name)'} scored ${pc}% (${got}/${max}), ${pass?'PASS':'NOT YET'}. Safety mistakes: ${S.mist.length}. ${d.toLocaleDateString()}`;
+ return `Flow Simulator, ${SC[S.sc].name}: ${S.name||'(no name)'} scored ${pc}% (${got}/${max}), ${pass?'PASS':'NOT YET'}. Safety mistakes: ${S.mist.length}. ${d.toLocaleDateString()}`;
 }
 
 /* ---------- loop ---------- */
