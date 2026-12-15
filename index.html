@@ -286,7 +286,7 @@ function drawPad(){
  <circle cx="388" cy="192" r="36" fill="#e3d6bb" stroke="#8b7f66" stroke-width="2"/>
  <circle cx="388" cy="192" r="29" fill="#c9a77d" stroke="#8b7f66" stroke-width="2"/>
  <circle cx="388" cy="192" r="22" fill="#41474e"/>
- <circle id="pot" class="swirl fx" opacity="0" cx="388" cy="192" r="14" fill="none" stroke="#7fc4ff" stroke-width="3" stroke-dasharray="10 8"/><circle cx="374" cy="146" r="14" fill="#1f2023"/>`;
+ <circle id="pot" class="swirl fx" opacity="0" cx="388" cy="192" r="14" fill="none" stroke="#7fc4ff" stroke-width="3" stroke-dasharray="10 8"/><path d="M350 146 H388" fill="none" stroke="#9aa0a5" stroke-width="22"/><path d="M349 146 H388" fill="none" stroke="#f4f2ea" stroke-width="17"/><circle cx="388" cy="146" r="14" fill="#1f2023"/>`;
  // valves: Jandy-style 3-way. Gray body and sockets, round cap with 6 screws, long handle with a short OFF tab opposite it
  Object.entries(S.V).forEach(([id,v])=>{
   const P=(r,a)=>[(r*Math.cos(a*Math.PI/180)).toFixed(1),(-r*Math.sin(a*Math.PI/180)).toFixed(1)];
