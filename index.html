@@ -146,7 +146,7 @@ function tasks(){
   {k:'id',s:'Identify',t:'Identify each pipe',d:`Pipes 1 to ${S.pipes.length} come up out of the ground with no labels. Run the pump and turn the 3-way valves to identify what each pipe is, then pick its name under Pipes and valves.`,
    h:`Isolate the flow to one pipe at a time. Look at the pool to see what turns on.`,b:'Check labels'},
   {k:'split',s:'Suction',t:`Set suction ¾ ${m.toLowerCase()} ¼ skimmer`,d:'',h:(()=>{const lm=m.toLowerCase(),sh=pop?'Drain':'Vac';return `<div class="vps">${[[180,0],[135,1],[90,2],[45,3],[0,4]].map(([th,n])=>valvePic(th,n,sh)).join('')}</div>`})(),b:'Check setting'},
-  {k:'drain',s:'Drain spa',t:'Drain the spa',d:'',h:'Turn on the spa drain.'},
+  {k:'drain',s:'Drain spa',t:'Drain spa down to 70% full',d:'',h:'Turn on the spa drain.'},
   {k:'fill',s:'Fill spa',t:'Fill the spa',d:'',h:pop?'Send the returns to the gear valve. The spa fills when it cycles to the spa station.':'Turn on the spa returns.'},
   {k:'leave',s:'Leave it',t:'Set the pad and move on',d:pop?`On a pop-up pool, the suction must be set ¾ main drain ¼ skimmer on the intake. The returns must be flowing completely to the gear valve.`:`On a vacuum pool, the suction must be set ¾ vacuum ¼ skimmer on the intake. The returns must be flowing completely to the spa.`,h:'',b:'Check setting'}
  ];
