@@ -131,14 +131,13 @@ let S;
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
 // small 3-way valve pictures for the step 2 hint (skimmer port left, vacuum/drain port right, pump port up)
-function valvePic(th,cap,main){
+function valvePic(th,n,main){
  const P=(r,a)=>[(r*Math.cos(a*Math.PI/180)).toFixed(1),(-r*Math.sin(a*Math.PI/180)).toFixed(1)];
  const stubs=[0,90,180].map(a=>{const[x2,y2]=P(27,a);return `<line x1="0" y1="0" x2="${x2}" y2="${y2}" stroke="#4b4e53" stroke-width="20"/>`}).join('');
- return `<figure class="vp"><svg viewBox="-56 -48 112 86" aria-hidden="true"><g transform="translate(0 6)">${stubs}
+ return `<figure class="vp"><svg viewBox="-56 -48 112 98" role="img" aria-label="Valve set ${n}/4 ${main.toLowerCase()}, ${4-n}/4 skimmer"><g transform="translate(0 6)">${stubs}
  <circle r="19" fill="#45484d" stroke="#2c2e31" stroke-width="2"/><circle r="14" fill="#35373b"/>
  <g transform="rotate(${-th})"><path d="M-4 -6 L-14 -7 Q-17 0 -14 7 L-4 6 Z" fill="#1b1c1e" stroke="#9aa0a5"/><path d="M0 -6 L34 -5 Q40 0 34 5 L0 6 Z" fill="#141516" stroke="#9aa0a5"/></g><circle r="5" fill="#26282b" stroke="#9aa0a5"/>
- <text x="-52" y="18" font-size="10" fill="currentColor">Skim</text><text x="52" y="18" font-size="10" text-anchor="end" fill="currentColor">${main}</text><text x="0" y="-40" font-size="10" text-anchor="middle" fill="currentColor">Pump</text></g></svg>
- <figcaption>${cap}</figcaption></figure>`;
+ <text x="-52" y="18" font-size="10" fill="currentColor">Skim</text><text x="52" y="18" font-size="10" text-anchor="end" fill="currentColor">${main}</text><text x="-52" y="34" font-size="13" font-weight="700" fill="currentColor">${4-n}/4</text><text x="52" y="34" font-size="13" font-weight="700" text-anchor="end" fill="currentColor">${n}/4</text><text x="0" y="-40" font-size="10" text-anchor="middle" fill="currentColor">Pump</text></g></svg></figure>`;
 }
 function tasks(){
  const c=SC[S.sc],m=NM[c.main];
@@ -146,7 +145,7 @@ function tasks(){
  return [
   {k:'id',s:'Identify',t:'Identify each pipe',d:`Pipes 1 to ${S.pipes.length} come up out of the ground with no labels. Run the pump and turn the 3-way valves to identify what each pipe is, then pick its name under Pipes and valves.`,
    h:`Isolate the flow to one pipe at a time. Look at the pool to see what turns on.`,b:'Check labels'},
-  {k:'split',s:'Suction',t:`Set suction ¾ ${m.toLowerCase()} ¼ skimmer`,d:'',h:(()=>{const lm=m.toLowerCase(),sh=pop?'Drain':'Vac';return `<div class="vps">${[[180,0],[135,1],[90,2],[45,3],[0,4]].map(([th,n])=>valvePic(th,`${n}/4 ${lm}<br>${4-n}/4 skimmer`,sh)).join('')}</div>`})(),b:'Check setting'},
+  {k:'split',s:'Suction',t:`Set suction ¾ ${m.toLowerCase()} ¼ skimmer`,d:'',h:(()=>{const lm=m.toLowerCase(),sh=pop?'Drain':'Vac';return `<div class="vps">${[[180,0],[135,1],[90,2],[45,3],[0,4]].map(([th,n])=>valvePic(th,n,sh)).join('')}</div>`})(),b:'Check setting'},
   {k:'drain',s:'Drain spa',t:'Drain the spa',d:'',h:'Turn on the spa drain.'},
   {k:'fill',s:'Fill spa',t:'Fill the spa',d:'',h:pop?'Send the returns to the gear valve. The spa fills when it cycles to the spa station.':'Turn on the spa returns.'},
   {k:'leave',s:'Leave it',t:'Set the pad and move on',d:pop?`On a pop-up pool, the suction must be set ¾ main drain ¼ skimmer on the intake. The returns must be flowing completely to the gear valve.`:`On a vacuum pool, the suction must be set ¾ vacuum ¼ skimmer on the intake. The returns must be flowing completely to the spa.`,h:'',b:'Check setting'}
