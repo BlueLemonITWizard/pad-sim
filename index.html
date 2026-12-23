@@ -70,7 +70,7 @@ svg{display:block;width:100%;height:auto}
 <main>
 <section class="card" id="poolC"><h2>The pool <small id="spaInfo">Spa full</small></h2><svg id="pool" viewBox="0 0 400 250" role="img" aria-label="Top view of the pool and spa"></svg></section>
 
-<section class="card" id="padC" style="position:relative"><h2>Equipment pad <span class="pump"><small id="psi">Filter 0 psi</small><button class="pbtn" id="pumpBtn">Quick clean</button></span></h2><svg id="pad" viewBox="0 0 500 360" role="img" aria-label="Equipment pad with unlabeled pipes and Jandy valves"></svg><div id="alert" role="alert" hidden></div></section>
+<section class="card" id="padC" style="position:relative"><h2>Equipment pad <span class="pump"><small id="psi">Filter 0 psi</small><button class="pbtn" id="pumpBtn">Quick clean</button></span></h2><svg id="pad" viewBox="0 0 500 360" role="img" aria-label="Equipment pad with unlabeled pipes and 3-way valves"></svg><div id="alert" role="alert" hidden></div></section>
 
 <style>
 .steps{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
@@ -129,16 +129,12 @@ function tasks(){
  const c=SC[S.sc],m=NM[c.main];
  const pop=S.sc==='pop';
  return [
-  {k:'id',s:'Identify',t:'Identify each pipe',d:`Pipes 1 to ${S.pipes.length} come up out of the ground with no labels. Run the pump and turn the Jandy valves to work out what each pipe is, then pick its name under Pipes and valves.`,
-   h:`Handles pointing up are open. Spa suction and spa returns start shut. The short tab opposite the long handle marks the port that's shut. Turn the pump on, then turn handles so only one suction pipe is pulling, and watch the pool: the skimmer pulls surface water in, ${pop?'the main drain swirls on the pool floor':'the vacuum starts moving'}, and spa suction swirls the spa drain and drops the spa level. Do the same on the return side: pool returns push water into the pool, spa returns push water into the spa and over the spillway${pop?', and the gear valve line makes the pop-ups pop up':''}. Keep at least one suction and one return open while the pump runs. Shut every suction and the pump loses prime. Shut every return and the pressure climbs until the air relief blows off.`,b:'Check labels'},
-  {k:'split',s:'Suction',t:`Set suction ¾ ${m.toLowerCase()}, ¼ skimmer`,d:`Set the intake so about three quarters of the suction comes from the ${m.toLowerCase()} and one quarter from the skimmer, with spa suction shut.`,
-   h:`Turn the short tab straight at the spa pipe to shut spa suction. Then choke the skimmer: turn the tab on the skimmer's valve toward the skimmer side, starting from straight up. Drag that handle one eighth turn (45°) and it pulls about a quarter. Watch the percentages next to each pipe.`,b:'Check setting'},
-  {k:'drain',s:'Drain spa',t:'Drain the spa',d:`Pump the spa water over into the pool. Stop at 15% or lower, before the spa runs dry.`,
-   h:`Turn tabs at the skimmer and ${m.toLowerCase()} so the pump pulls only from the spa. On the return side, turn a tab at the spa returns so the water goes to the pool${pop?' (pool returns, gear valve or both)':''}. When the spa is at 15% or lower, turn the pump off or shut spa suction. If it runs dry the pump sucks air and loses prime.`},
-  {k:'fill',s:'Fill spa',t:'Fill the spa',d:pop?`Fill the spa with the pop-ups until it is full and spilling over. On a pop-up pool the spa returns stay shut.`:`Pump pool water into the spa until it is full and spilling over.`,
-   h:pop?`Shut spa suction and pull from the pool (skimmer and main drain). On the return side, shut the spa returns and the pool returns so the gear valve gets 100%. Every time the gear valve cycles to its spa station, it fills the spa. Leaving the spa returns open makes the pop-ups weak or stops them. Done when the spa reaches 100% and spills over.`:`Shut spa suction and pull from the pool (skimmer and vacuum). On the return side, shut the pool returns so all the water goes to the spa returns. Done when the spa reaches 100% and spills over.`},
-  {k:'leave',s:'Leave it',t:'Set the pad and move on',d:pop?`Before you leave, the pad has to be set for normal running: pump on, spa suction shut, suction ¾ main drain and ¼ skimmer, spa returns and pool returns shut, gear valve getting 100% of the returns.`:`Before you leave, the pad has to be set for normal running: pump on, spa suction shut, suction ¾ vacuum and ¼ skimmer, spa returns shut, pool returns getting 100% of the returns.`,
-   h:pop?`Same suction setting as step 2. On the returns, only the gear valve line stays open. Spa returns left open make the pop-ups weak or stop them.`:`Same suction setting as step 2. On the returns, only the pool returns stay open.`,b:'Valves are set properly. Send report and move on to the next stop'}
+  {k:'id',s:'Identify',t:'Identify each pipe',d:`Pipes 1 to ${S.pipes.length} come up out of the ground with no labels. Run the pump and turn the 3-way valves to work out what each pipe is, then pick its name under Pipes and valves.`,
+   h:`Isolate the flow to one pipe at a time. Look at the pool to see what turns on.`,b:'Check labels'},
+  {k:'split',s:'Suction',t:`Set suction ¾ ${m.toLowerCase()} ¼ skimmer`,d:'',h:'',b:'Check setting'},
+  {k:'drain',s:'Drain spa',t:'Drain the spa',d:'',h:''},
+  {k:'fill',s:'Fill spa',t:'Fill the spa',d:'',h:''},
+  {k:'leave',s:'Leave it',t:'Set the pad and move on',d:pop?`On a pop-up pool, the suction must be set ¾ main drain ¼ skimmer on the intake. The returns must be set completely to the gear valve.`:`On a vacuum pool, the suction must be set ¾ vacuum ¼ skimmer on the intake. The returns must be set completely to the spa.`,h:'',b:'Check setting'}
  ];
 }
 
@@ -325,8 +321,8 @@ function drawTasks(){
  $('steps').innerHTML=T.map((t,i)=>`<button class="st ${i===S.task&&!S.fin?'cur':''} ${S.status[i]===1?'ok':S.status[i]===2?'x':''}" data-t="${i}" ${test?'disabled':''}>${S.status[i]===1?'✓ ':S.status[i]===2?'✗ ':''}${i+1}. ${t.s}</button>`).join('');
  if(S.fin){$('tBody').innerHTML=results();return}
  const t=T[S.task];
- let h=`<div id="tTitle">${S.task+1}. ${t.t}</div><p id="tText">${t.d}</p>`;
- if(!test)h+=`<div class="hint"><b>Hint.</b> ${t.h}</div>`;
+ let h=`<div id="tTitle">${S.task+1}. ${t.t}</div>${t.d?`<p id="tText">${t.d}</p>`:''}`;
+ if(!test&&t.h)h+=`<div class="hint"><b>Hint.</b> ${t.h}</div>`;
  if(t.b)h+=`<button class="act" id="act">${t.b}</button>`;
  else h+=`<p class="sp">This step finishes on its own when the spa ${t.k==='drain'?'is at 15% or lower and you have stopped pulling from it':'is full'}.</p>`;
  if(S.msg)h+=`<div class="msg ${S.msg[0]}">${S.msg[1]}</div>`;
@@ -376,13 +372,13 @@ function act(){
   say('warn',`Not yet: ${why.join(', ')}.`);
  }
  if(t.k==='leave'){
-  const pop=S.sc==='pop',m=SC[S.sc].main,v=share('in',m),k=share('in','skimmer'),sp=share('in','spa'),keep=pop?'gear':'poolRet',r=share('ret',keep);
+  const pop=S.sc==='pop',m=SC[S.sc].main,v=share('in',m),k=share('in','skimmer'),sp=share('in','spa'),keep=pop?'gear':'spaRet',r=share('ret',keep);
   const why=[];
   if(S.lost)why.push('the pump has lost prime');else if(!S.pump)why.push('the pump is off');
   if(sp>0)why.push('spa suction is open');
   if(!(v>=.7&&v<=.8&&k>=.2&&k<=.3))why.push(`suction is ${Math.round(v*100)}% ${NM[m].toLowerCase()} and ${Math.round(k*100)}% skimmer, not ¾ / ¼`);
-  if(share('ret','spaRet')>0)why.push(pop?'spa returns are open, so the pop-ups are weak':'spa returns are open');
-  if(r<.99)why.push(pop?`the gear valve is only getting ${Math.round(r*100)}% of the returns`:`pool returns are only getting ${Math.round(r*100)}% of the returns`);
+  if(pop&&share('ret','spaRet')>0)why.push('spa returns are open, so the pop-ups are weak');
+  if(r<.99)why.push(pop?`the gear valve is only getting ${Math.round(r*100)}% of the returns`:`the spa returns are only getting ${Math.round(r*100)}% of the returns`);
   if(!why.length)return complete(4,2,'');
   if(test)return complete(4,-1,'');
   say('warn',`Not ready to leave: ${why.join(', ')}.`);
@@ -421,7 +417,7 @@ function frame(now){
  if(S.block>=3&&!S.popped){S.popped=true;S.pop=0;mistake('every return line was shut with the pump running. The air relief blew off the filter.');showAlert('The air relief blew off!','Every return line was shut while the pump was running. Pressure climbed until the air relief blew off the top of the filter.',false)}
  if(S.popped)S.pop+=dt;
  if(S.pump){
-  S.spa=Math.min(100,S.spa+(spaIn()-share('in','spa'))*9*dt);
+  S.spa=Math.min(100,S.spa+(spaIn()*9-share('in','spa')*3)*dt); // spa drains 3x slower than it fills
   if(S.spa<=0){S.spa=0;if(share('in','spa')>0)(S.lost=true,mistake('the spa ran dry while the pump was still pulling from it. The pump lost prime.'),showAlert('The pump lost prime!','The spa ran dry and the pump sucked air. Open a suction line from the pool and prime the pump, or start over.',true))}
  }
  const k=tasks()[S.task]?.k;
