@@ -118,7 +118,7 @@ const SC={
  vac:{name:'Vacuum pool',intake:['spa','skimmer','vacuum'],ret:['spaRet','poolRet'],main:'vacuum'},
  pop:{name:'Pop-up pool',intake:['spa','skimmer','drain'],ret:['gear','poolRet','spaRet'],main:'drain'}
 };
-const NM={spa:'Spa suction',skimmer:'Skimmer',vacuum:'Vacuum',drain:'Main drain',spaRet:'Spa returns',poolRet:'Pool returns',gear:'Gear valve (pop-ups)'};
+const NM={spa:'Spa drain',skimmer:'Skimmer',vacuum:'Vacuum',drain:'Main drain',spaRet:'Spa returns',poolRet:'Pool returns',gear:'Gear valve (pop-ups)'};
 const POS=['Closed','¼','½','¾','Open'];
 const $=id=>document.getElementById(id);
 let S;
@@ -129,12 +129,12 @@ function tasks(){
  const c=SC[S.sc],m=NM[c.main];
  const pop=S.sc==='pop';
  return [
-  {k:'id',s:'Identify',t:'Identify each pipe',d:`Pipes 1 to ${S.pipes.length} come up out of the ground with no labels. Run the pump and turn the 3-way valves to work out what each pipe is, then pick its name under Pipes and valves.`,
+  {k:'id',s:'Identify',t:'Identify each pipe',d:`Pipes 1 to ${S.pipes.length} come up out of the ground with no labels. Run the pump and turn the 3-way valves to identify what each pipe is, then pick its name under Pipes and valves.`,
    h:`Isolate the flow to one pipe at a time. Look at the pool to see what turns on.`,b:'Check labels'},
   {k:'split',s:'Suction',t:`Set suction ¾ ${m.toLowerCase()} ¼ skimmer`,d:'',h:'',b:'Check setting'},
-  {k:'drain',s:'Drain spa',t:'Drain the spa',d:'',h:''},
-  {k:'fill',s:'Fill spa',t:'Fill the spa',d:'',h:''},
-  {k:'leave',s:'Leave it',t:'Set the pad and move on',d:pop?`On a pop-up pool, the suction must be set ¾ main drain ¼ skimmer on the intake. The returns must be set completely to the gear valve.`:`On a vacuum pool, the suction must be set ¾ vacuum ¼ skimmer on the intake. The returns must be set completely to the spa.`,h:'',b:'Check setting'}
+  {k:'drain',s:'Drain spa',t:'Drain the spa',d:'',h:'Turn on the spa drain.'},
+  {k:'fill',s:'Fill spa',t:'Fill the spa',d:'',h:pop?'Send the returns to the gear valve. The spa fills when it cycles to the spa station.':'Turn on the spa returns.'},
+  {k:'leave',s:'Leave it',t:'Set the pad and move on',d:pop?`On a pop-up pool, the suction must be set ¾ main drain ¼ skimmer on the intake. The returns must be flowing completely to the gear valve.`:`On a vacuum pool, the suction must be set ¾ vacuum ¼ skimmer on the intake. The returns must be flowing completely to the spa.`,h:'',b:'Check setting'}
  ];
 }
 
@@ -324,7 +324,7 @@ function drawTasks(){
  let h=`<div id="tTitle">${S.task+1}. ${t.t}</div>${t.d?`<p id="tText">${t.d}</p>`:''}`;
  if(!test&&t.h)h+=`<div class="hint"><b>Hint.</b> ${t.h}</div>`;
  if(t.b)h+=`<button class="act" id="act">${t.b}</button>`;
- else h+=`<p class="sp">This step finishes on its own when the spa ${t.k==='drain'?'is at 15% or lower and you have stopped pulling from it':'is full'}.</p>`;
+ else h+=`<p class="sp">This step finishes on its own when the spa ${t.k==='drain'?'is at 70% or lower and you have stopped pulling from it':'is full'}.</p>`;
  if(S.msg)h+=`<div class="msg ${S.msg[0]}">${S.msg[1]}</div>`;
  $('tBody').innerHTML=h;
 }
@@ -368,14 +368,14 @@ function act(){
   const pct=x=>Math.round(x*100)+'%';
   if(ok)return complete(1,test?2:2,`Right. ${NM[m]} ${pct(v)}, skimmer ${pct(k)}.`);
   if(test)return complete(1,-1,`Not right. You had ${NM[m].toLowerCase()} ${pct(v)}, skimmer ${pct(k)}, spa ${pct(s)}. The goal was 75 / 25 with spa closed.`);
-  let why=[];if(s>0)why.push('spa suction is still open');if(v<.7)why.push(`${NM[m].toLowerCase()} is only pulling ${pct(v)}`);if(v>.8)why.push(`${NM[m].toLowerCase()} is pulling ${pct(v)}, too much`);if(k<.2&&s===0)why.push(`skimmer is only pulling ${pct(k)}`);
+  let why=[];if(s>0)why.push('spa drain is still open');if(v<.7)why.push(`${NM[m].toLowerCase()} is only pulling ${pct(v)}`);if(v>.8)why.push(`${NM[m].toLowerCase()} is pulling ${pct(v)}, too much`);if(k<.2&&s===0)why.push(`skimmer is only pulling ${pct(k)}`);
   say('warn',`Not yet: ${why.join(', ')}.`);
  }
  if(t.k==='leave'){
   const pop=S.sc==='pop',m=SC[S.sc].main,v=share('in',m),k=share('in','skimmer'),sp=share('in','spa'),keep=pop?'gear':'spaRet',r=share('ret',keep);
   const why=[];
   if(S.lost)why.push('the pump has lost prime');else if(!S.pump)why.push('the pump is off');
-  if(sp>0)why.push('spa suction is open');
+  if(sp>0)why.push('spa drain is open');
   if(!(v>=.7&&v<=.8&&k>=.2&&k<=.3))why.push(`suction is ${Math.round(v*100)}% ${NM[m].toLowerCase()} and ${Math.round(k*100)}% skimmer, not ¾ / ¼`);
   if(pop&&share('ret','spaRet')>0)why.push('spa returns are open, so the pop-ups are weak');
   if(r<.99)why.push(pop?`the gear valve is only getting ${Math.round(r*100)}% of the returns`:`the spa returns are only getting ${Math.round(r*100)}% of the returns`);
@@ -417,11 +417,11 @@ function frame(now){
  if(S.block>=3&&!S.popped){S.popped=true;S.pop=0;mistake('every return line was shut with the pump running. The air relief blew off the filter.');showAlert('The air relief blew off!','Every return line was shut while the pump was running. Pressure climbed until the air relief blew off the top of the filter.',false)}
  if(S.popped)S.pop+=dt;
  if(S.pump){
-  S.spa=Math.min(100,S.spa+(spaIn()*9-share('in','spa')*3)*dt); // spa drains 3x slower than it fills
+  S.spa=Math.min(100,S.spa+(spaIn()-share('in','spa'))*9*dt);
   if(S.spa<=0){S.spa=0;if(share('in','spa')>0)(S.lost=true,mistake('the spa ran dry while the pump was still pulling from it. The pump lost prime.'),showAlert('The pump lost prime!','The spa ran dry and the pump sucked air. Open a suction line from the pool and prime the pump, or start over.',true))}
  }
  const k=tasks()[S.task]?.k;
- if(!S.fin&&k==='drain'&&S.spa<=15&&(!S.pump||share('in','spa')===0)){const m=S.mist.some(x=>x.task===2);complete(2,m?-1:2,m?'Spa drained, but with a safety mistake.':'Spa drained and stopped in time.')}
+ if(!S.fin&&k==='drain'&&S.spa<=70&&(!S.pump||share('in','spa')===0)){const m=S.mist.some(x=>x.task===2);complete(2,m?-1:2,m?'Spa drained, but with a safety mistake.':'Spa drained and stopped in time.')}
  if(k==='fill'&&S.spa<95)S.low=true;
  if(!S.fin&&k==='fill'&&S.low&&S.spa>=99.9&&S.pump){const m=S.mist.some(x=>x.task===3);complete(3,m?-1:2,m?'Spa full, but with a safety mistake.':'Spa full and spilling over.')}
  render(dt);requestAnimationFrame(frame);
